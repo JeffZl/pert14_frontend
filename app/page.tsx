@@ -1,66 +1,97 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+"use client"
+import Link from "next/link"
+import styles from "./page.module.css"
+import { useEffect, useState } from "react"
+import RecipeItem from "@/components/FoodItem";
+
+interface recipe {
+  id: number;
+  title: string;
+  description: string;
+}
 
 export default function Home() {
+  const [recipes, setRecipes] = useState<recipe[]>([])
+  const [title, setTitle] = useState("")
+  const [description, setDescription] = useState("")
+  const [isLoaded, setIsLoaded] = useState(false)
+
+  const fetchRecipes = async () => {
+    const res = await fetch("/api/posts");
+    const data = await res.json();
+    setRecipes(data);
+  };
+
+  useEffect(() => {
+    fetchRecipes()
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const res = await fetch("/api/posts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, description }),
+    });
+
+    const newRecipe = await res.json();
+    setRecipes([...recipes, newRecipe]);
+
+    setTitle("");
+    setDescription("");
+  };
+
+  const deleteRecipe = async (id: number) => {
+    await fetch("/api/posts", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+
+    setRecipes(recipes.filter((r) => r.id !== id));
+  };
+  
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className={styles.home}>
+      <h1>Jeffly - 535240091</h1>
+      <p>Food List</p>
+      <form onSubmit={handleSubmit} className="card p-4">
+        {/* title */}
+        <label>Food Title</label>
+        <input
+          type="text"
+          placeholder="Masukkan Nama Makanan"
+          className="form-control"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          required
         />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        {/* resep */}
+        <label className="mt-3">Food Description</label>
+        <textarea
+          className="form-control"
+          placeholder="Masukkan Deskripsi Makanan"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          required
+        />
+      
+        <button type="submit" className="btn btn-primary w-100 mt-3">
+          Add Food
+        </button>
+      </form>
+
+      <div className="list-group mt-3">
+        {recipes.map((recipe) => (
+          <RecipeItem key={recipe.id} {...recipe} deleteRecipe={() => deleteRecipe(recipe.id)} />
+        ))}
+
+        {recipes.length === 0 && (
+          <p className="text-center mt-3">No food yet.</p>
+        )}
+      </div>
     </div>
-  );
+  )
 }
